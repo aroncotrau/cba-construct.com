@@ -1,0 +1,58 @@
+name: Deploy (FTP → Hostinger)
+
+# Mirrors the ascendexp-solutions.com pipeline:
+#   • push to main          → STAGING  (automatic)
+#   • manual workflow_dispatch → PRODUCTION
+#
+# NOTE: the domain (cba-construct.com) is not purchased and Hostinger is not
+# set up yet, so every value below marked TODO is a PLACEHOLDER. Do NOT deploy
+# until these are reconciled. See CLAUDE.md → "Deploy readiness / TODO before go-live".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # Production deploy only runs on a manual dispatch; staging on push to main.
+      - name: Deploy to STAGING (push to main)
+        if: github.event_name == 'push'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}          # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy
+          username: ${{ secrets.FTP_USERNAME }}       # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy
+          password: ${{ secrets.FTP_PASSWORD }}       # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy
+          local-dir: ./dist/
+          server-dir: /staging.cba-construct.com/     # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy
+
+      - name: Deploy to PRODUCTION (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}          # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy
+          username: ${{ secrets.FTP_USERNAME }}       # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy
+          password: ${{ secrets.FTP_PASSWORD }}       # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy
+          local-dir: ./dist/
+          server-dir: /public_html/                   # TODO: reconcile against aroncotrau/ascendexp-solutions.com deploy.yml before first deploy

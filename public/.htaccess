@@ -1,0 +1,19 @@
+# CBA Construct TM — Apache rules for Hostinger shared hosting.
+# Canonical host: https://cba-construct.com (HTTPS, non-www). No SPA rewrite.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Force HTTPS
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # www → non-www (canonical cba-construct.com)
+  RewriteCond %{HTTP_HOST} ^www\.cba-construct\.com [NC]
+  RewriteRule ^ https://cba-construct.com%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# A couple of sane defaults for a static marketing page.
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>
